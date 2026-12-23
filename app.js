@@ -725,14 +725,15 @@ const colWidths = [18, 26, 22, 18, 15, 36];
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
       '</styleSheet>';
 
-        const worksheetXml =
-      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      `<cols>${colsXml}</cols>` +
-      `<sheetData>${sheetDataXml}</sheetData>` +
-      mergeCellsXml +
-      `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
-      '</worksheet>';
+       // Dopo (ordine corretto):
+const worksheetXml =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  `<cols>${colsXml}</cols>` +
+  `<sheetData>${sheetDataXml}</sheetData>` +
+  `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
+  mergeCellsXml +
+  '</worksheet>';
 
     return createZipBlob([
       { name: '[Content_Types].xml', content: contentTypesXml },
