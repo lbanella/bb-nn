@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Babbo Natale 2k26 — Gestione Consegne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Schermata Login (mostrata finché l'utente non è autenticato) -->
+  <div class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 4V9" stroke="#B08D46" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M14.5 9.5H21.5" stroke="#B08D46" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="18" cy="20" r="10.5" fill="#8B1E2B"/>
+            <path d="M13 16.5C14.2 14.3 16 13.2 18 13.2" stroke="#F7ECEE" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+            <path d="M18 16.5L19.05 19.1L21.8 19.3L19.7 21.1L20.35 23.8L18 22.35L15.65 23.8L16.3 21.1L14.2 19.3L16.95 19.1L18 16.5Z" fill="#DFC487"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Accesso riservato</p>
+          <h1>Babbo Natale 2k26</h1>
+        </div>
+      </div>
+
+      <p class="auth-subtitle">Inserisci le credenziali autorizzate per gestire le consegne.</p>
+
+      <form id="login-form" autocomplete="on">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" name="email" placeholder="nome@esempio.it" required autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <p class="auth-error" id="login-error" hidden></p>
+        <button type="submit" class="btn btn-primary" id="login-submit-btn">Accedi</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="page-shell" id="app-shell" hidden>
+    <!-- Header minimale: Avorio + Rosso mirtillo + Oro champagne (nessun verde vicino al rosso) -->
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 4V9" stroke="#B08D46" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M14.5 9.5H21.5" stroke="#B08D46" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="18" cy="20" r="10.5" fill="#8B1E2B"/>
+            <path d="M13 16.5C14.2 14.3 16 13.2 18 13.2" stroke="#F7ECEE" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+            <path d="M18 16.5L19.05 19.1L21.8 19.3L19.7 21.1L20.35 23.8L18 22.35L15.65 23.8L16.3 21.1L14.2 19.3L16.95 19.1L18 16.5Z" fill="#DFC487"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Registro consegne</p>
+          <h1>Babbo Natale 2k26</h1>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="storage-pill" id="storage-pill" title="Stato dell'archivio">
+          <span class="storage-dot" id="storage-dot"></span>
+          <span id="storage-label">Connessione...</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn" hidden>Esci</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Colonna sinistra: Form inserimento / modifica -->
+      <section class="panel form-panel" aria-labelledby="form-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="form-title">Nuova consegna</h2>
+            <p class="panel-subtitle" id="form-subtitle">Compila i campi per registrare un pacco nel giro.</p>
+          </div>
+          <span class="editing-badge" id="editing-badge" hidden>Modifica</span>
+        </div>
+
+        <form id="delivery-form" autocomplete="off">
+          <div class="form-row two-cols">
+            <div class="field">
+              <label for="giro">Giro <span class="required">*</span></label>
+              <select id="giro" name="giro" required>
+                <option value="" disabled selected>Seleziona giro...</option>
+                <option value="città">Città</option>
+                <option value="campagna">Campagna</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="zona">Zona</label>
+              <input
+                type="text"
+                id="zona"
+                name="zona"
+                placeholder="es. villette"
+              >
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cognome">Cognome <span class="required">*</span></label>
+            <input
+              type="text"
+              id="cognome"
+              name="cognome"
+              placeholder="es. Rossi"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="via">Via <span class="required">*</span></label>
+            <input
+              type="text"
+              id="via"
+              name="via"
+              placeholder="es. Via Roma 12"
+              required
+            >
+          </div>
+
+          <div class="form-row two-cols">
+            <div class="field">
+              <label for="bambini">Nome dei bambini</label>
+              <input
+                type="text"
+                id="bambini"
+                name="bambini"
+                placeholder="es. Marco, Giulia"
+              >
+            </div>
+
+            <div class="field">
+              <label for="telefono">Numero di telefono</label>
+              <input
+                type="tel"
+                id="telefono"
+                name="telefono"
+                placeholder="es. 333 1234567"
+              >
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="descrizionePacco">Descrizione pacco</label>
+            <textarea
+              id="descrizionePacco"
+              name="descrizionePacco"
+              rows="3"
+              placeholder="es. Scatola grande blu, trenino di legno"
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submit-btn">
+              Aggiungi consegna
+            </button>
+            <button type="button" class="btn btn-ghost" id="cancel-btn" hidden>
+              Annulla
+            </button>
+            <button type="reset" class="btn btn-ghost" id="reset-btn">
+              Svuota
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Colonna destra: Riepilogo, export TXT, archivio JSON, elenco consegne -->
+      <div class="content-stack">
+        <!-- Riepilogo & Export TXT: Carbone + Oro (Città) + Verde pino (Campagna) — zero rosso -->
+        <section class="panel summary-panel" aria-label="Riepilogo ed esportazione giri">
+          <div class="summary-grid">
+            <div class="stat-box">
+              <span class="stat-label">Totale</span>
+              <span class="stat-value" id="stat-total">0</span>
+              <span class="stat-note">consegne registrate</span>
+            </div>
+
+            <div class="route-box route-citta">
+              <div class="route-box-top">
+                <span class="route-label">Giro Città</span>
+                <span class="route-count" id="stat-citta">0</span>
+              </div>
+              <button type="button" class="btn btn-gold btn-sm" id="export-citta-btn">
+                Esporta Excel
+              </button>
+            </div>
+
+            <div class="route-box route-campagna">
+              <div class="route-box-top">
+                <span class="route-label">Giro Campagna</span>
+                <span class="route-count" id="stat-campagna">0</span>
+              </div>
+              <button type="button" class="btn btn-pine btn-sm" id="export-campagna-btn">
+                Esporta Excel
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Barra archivio JSON -->
+        <section class="json-bar" aria-label="Gestione file JSON">
+          <div class="json-bar-info">
+            <svg class="icon-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M6 3.5H11.5L15 7V15.5C15 16.3284 14.3284 17 13.5 17H6C5.17157 17 4.5 16.3284 4.5 15.5V5C4.5 4.17157 5.17157 3.5 6 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M11 3.5V7.5H15" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span id="json-bar-text">Archivio salvato nel browser. Puoi collegare o scaricare un file <code>.json</code>.</span>
+          </div>
+          <div class="json-bar-actions">
+            <button type="button" class="btn-link" id="link-json-btn">Collega JSON</button>
+            <button type="button" class="btn-link" id="import-json-btn">Importa JSON</button>
+            <button type="button" class="btn-link" id="download-json-btn">Scarica JSON</button>
+            <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+          </div>
+        </section>
+
+        <!-- Elenco consegne -->
+        <section class="panel list-panel" aria-labelledby="list-title">
+          <div class="list-toolbar">
+            <div class="list-title-wrap">
+              <h2 id="list-title">Consegne</h2>
+              <span class="count-chip" id="filtered-count">0</span>
+            </div>
+
+            <div class="filter-group" role="tablist" aria-label="Filtra per giro">
+              <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">Tutti</button>
+              <button type="button" class="filter-btn filter-citta" data-filter="citta" role="tab" aria-selected="false">Città</button>
+              <button type="button" class="filter-btn filter-campagna" data-filter="campagna" role="tab" aria-selected="false">Campagna</button>
+            </div>
+          </div>
+
+          <div class="search-sort-row">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M13.5 13.5L16.5 16.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Cerca per cognome, zona, via, bambini, pacco..."
+                aria-label="Cerca consegne"
+              >
+            </div>
+
+            <select id="sort-select" aria-label="Ordina consegne">
+              <option value="zona">Ordina per zona</option>
+              <option value="cognome">Ordina per cognome</option>
+              <option value="recenti">Più recenti</option>
+            </select>
+          </div>
+
+          <div id="delivery-list" class="delivery-list" aria-live="polite"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-star" aria-hidden="true">✦</div>
+            <h3 id="empty-title">Nessuna consegna in elenco</h3>
+            <p id="empty-subtitle">Aggiungi il primo pacco dal modulo oppure importa un file <code>consegne.json</code>.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Babbo Natale 2k26</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span>Archivio locale e JSON</span>
+    </footer>
+  </div>
+
+  <!-- Modale conferma eliminazione -->
+  <div class="modal-backdrop" id="delete-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <h3 id="delete-modal-title">Elimina consegna</h3>
+      <p id="delete-modal-text">Vuoi davvero eliminare questa consegna dall'archivio?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="delete-cancel-btn">Annulla</button>
+        <button type="button" class="btn btn-primary" id="delete-confirm-btn">Elimina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifiche -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
