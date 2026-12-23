@@ -802,6 +802,7 @@
 
     const lines = [
       `Crea il percorso stradale più veloce e logico a Pila, Perugia (PG) per il ${routeTitle} di Babbo Natale, riducendo al minimo gli spostamenti a vuoto e i ritorni indietro.`,
+      'Punto di partenza: Str. Castel del Piano - Pila, 38, 06132 Pila PG',
       'Restituisci l’elenco numerato delle fermate nell’ordine ottimale.',
       '',
       'Fermate da visitare:',
