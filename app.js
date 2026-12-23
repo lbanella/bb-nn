@@ -620,7 +620,8 @@
 
   function buildXlsxBlob(sheetName, headers, groupedRows, accentHex) {
     const safeSheetName = escapeXml(String(sheetName).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
-    const colWidths = [18, 26, 22, 18, 36];
+    // Cambia in:
+const colWidths = [18, 26, 22, 18, 15, 36];
 
     const colsXml = colWidths
       .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
@@ -724,14 +725,15 @@
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
       '</styleSheet>';
 
-        const worksheetXml =
-      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      `<cols>${colsXml}</cols>` +
-      `<sheetData>${sheetDataXml}</sheetData>` +
-      mergeCellsXml +
-      `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
-      '</worksheet>';
+       // Dopo (ordine corretto):
+const worksheetXml =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  `<cols>${colsXml}</cols>` +
+  `<sheetData>${sheetDataXml}</sheetData>` +
+  `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
+  mergeCellsXml +
+  '</worksheet>';
 
     return createZipBlob([
       { name: '[Content_Types].xml', content: contentTypesXml },
@@ -788,30 +790,36 @@
       groups.get(zoneKey).entries.push(item);
     }
 
-    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Descrizione pacco'];
+    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Numero pacco','Descrizione pacco'];
 const groupedRows = [];
 //jj
 let isFirstGroup = true;
+let numeroPacco = 1; // Usalo se vuoi la numerazione automatica
 
 for (const { label, entries } of groups.values()) {
-  
+  if (!isFirstGroup) {
+    groupedRows.push({ type: 'spacer' });
+  }
+  isFirstGroup = false;
 
   groupedRows.push({
     type: 'group',
-    values: [`ZONA: ${label} (${entries.length})`, '', '', '', ''],
+    values: [`ZONA: ${label} (${entries.length})`, '', '', '', '', ''], // 6 celle totali
   });
 
   for (const entry of entries) {
     groupedRows.push({
       type: 'data',
       values: [
+        
         entry.cognome,
         entry.via,
         entry.bambini,
         entry.telefono,
+        '', // <-- Lascia '' per una colonna vuota, oppure scrivi String(numeroPacco++) per 1, 2, 3...
         entry.descrizionePacco,
       ],
-        });
+    });
       }
     }
 
