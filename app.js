@@ -4,8 +4,8 @@
   const STORAGE_KEY = 'babbo_natale_2k26_consegne_v1';
   const API_URL = '/api/consegne';
 
-  const SUPABASE_URL = 'https://uycnktphjcovjncwiaeh.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_zxmWZl7Wg74P2L1aM2r2bg_p-5c3y19';
+  const SUPABASE_URL = 'https://mzvshquzdnbnromnmkjg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_YwsQOP3rRlm-ioWuOoTZFA_KLol89qe';
   const supabaseClient =
     typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_KEY
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
