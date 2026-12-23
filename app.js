@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'babbo_natale_2k26_consegne_v1';
+  const ROUTE_QUEUE_KEY = 'babbo_natale_2k26_giro_queue_v1';
   const API_URL = '/api/consegne';
 
   const SUPABASE_URL = 'https://mzvshquzdnbnromnmkjg.supabase.co';
@@ -23,6 +24,12 @@
     fileHandle: null,
     fileName: null,
     user: null,
+    activeView: 'manage', // 'manage' | 'route'
+    routeTab: 'citta', // 'citta' | 'campagna'
+    routeQueues: {
+      citta: { order: [], done: [] },
+      campagna: { order: [], done: [] },
+    },
   };
 
   // Elementi DOM
@@ -84,6 +91,22 @@
     deleteConfirmBtn: document.getElementById('delete-confirm-btn'),
 
     toastRegion: document.getElementById('toast-region'),
+
+    viewNavButtons: Array.from(document.querySelectorAll('.view-nav-btn')),
+    manageView: document.getElementById('manage-view'),
+    routeView: document.getElementById('route-view'),
+    routeTabButtons: Array.from(document.querySelectorAll('[data-route-tab]')),
+    queueRemainingCount: document.getElementById('queue-remaining-count'),
+    queueProgressText: document.getElementById('queue-progress-text'),
+    queueSortZonaBtn: document.getElementById('queue-sort-zona-btn'),
+    queueResetBtn: document.getElementById('queue-reset-btn'),
+    queueList: document.getElementById('queue-list'),
+    queueEmpty: document.getElementById('queue-empty'),
+    queueEmptyTitle: document.getElementById('queue-empty-title'),
+    queueEmptySubtitle: document.getElementById('queue-empty-subtitle'),
+    queueDoneSection: document.getElementById('queue-done-section'),
+    queueDoneCount: document.getElementById('queue-done-count'),
+    queueDoneList: document.getElementById('queue-done-list'),
   };
 
   /* ---------------- Utilità ---------------- */
@@ -1040,10 +1063,6 @@
   }
 
   function renderDeliveryCard(item) {
-    const kind = classifyGiro(item.giro);
-    const badgeClass =
-      kind === 'campagna' ? 'badge badge-campagna' : kind === 'citta' ? 'badge badge-citta' : 'badge';
-
     const phoneHref = item.telefono ? `tel:${item.telefono.replace(/[^\d+]/g, '')}` : '';
     const isEditing = state.editingId === item.id;
 
@@ -1052,8 +1071,6 @@
         <div class="delivery-top">
           <div class="delivery-heading">
             <h3 class="delivery-surname">${escapeHtml(item.cognome || 'Senza cognome')}</h3>
-            <span class="${badgeClass}">${escapeHtml(item.giro || 'giro')}</span>
-            ${item.zona ? `<span class="zona-tag">· ${escapeHtml(item.zona)}</span>` : ''}
           </div>
           <div class="delivery-actions">
             <button type="button" class="icon-btn edit-btn" data-action="edit">Modifica</button>
@@ -1063,8 +1080,8 @@
 
         <div class="delivery-details">
           <div class="detail-item">
-            <span class="detail-label">Via</span>
-            <span class="detail-value">${item.via ? escapeHtml(item.via) : '<span class="detail-empty">—</span>'}</span>
+            <span class="detail-label">Bambini</span>
+            <span class="detail-value">${item.bambini ? escapeHtml(item.bambini) : '<span class="detail-empty">—</span>'}</span>
           </div>
 
           <div class="detail-item">
@@ -1072,20 +1089,19 @@
             <span class="detail-value">
               ${
                 item.telefono
-                  ? `<a href="${escapeHtml(phoneHref)}">${escapeHtml(item.telefono)}</a>`
+                  ? `<a class="detail-link" href="${escapeHtml(phoneHref)}"><svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 3.5h3l1.3 3.3-1.8 1.3a11 11 0 0 0 4.9 4.9l1.3-1.8 3.3 1.3v3a1.5 1.5 0 0 1-1.6 1.5A13 13 0 0 1 3 5.1 1.5 1.5 0 0 1 4.5 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${escapeHtml(item.telefono)}</a>`
                   : '<span class="detail-empty">—</span>'
               }
             </span>
           </div>
 
           <div class="detail-item">
-            <span class="detail-label">Bambini</span>
-            <span class="detail-value">${item.bambini ? escapeHtml(item.bambini) : '<span class="detail-empty">—</span>'}</span>
-          </div>
-
-          <div class="detail-item">
-            <span class="detail-label">Zona</span>
-            <span class="detail-value">${item.zona ? escapeHtml(item.zona) : '<span class="detail-empty">—</span>'}</span>
+            <span class="detail-label">Via</span>
+            <span class="detail-value">${
+              item.via
+                ? `<span class="detail-with-icon"><svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 17s5-4.7 5-8.5a5 5 0 1 0-10 0C5 12.3 10 17 10 17Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="1.8" stroke="currentColor" stroke-width="1.5"/></svg>${escapeHtml(item.via)}</span>`
+                : '<span class="detail-empty">—</span>'
+            }</span>
           </div>
 
           <div class="detail-item full">
@@ -1097,6 +1113,238 @@
         </div>
       </article>
     `;
+  }
+
+  /* ---------------- Coda Giro in corso ---------------- */
+
+  function loadRouteQueues() {
+    try {
+      const raw = localStorage.getItem(ROUTE_QUEUE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      for (const key of ['citta', 'campagna']) {
+        if (parsed && parsed[key] && typeof parsed[key] === 'object') {
+          state.routeQueues[key] = {
+            order: Array.isArray(parsed[key].order) ? parsed[key].order.filter((id) => typeof id === 'string') : [],
+            done: Array.isArray(parsed[key].done) ? parsed[key].done.filter((id) => typeof id === 'string') : [],
+          };
+        }
+      }
+    } catch {
+      // ignora dati corrotti
+    }
+  }
+
+  function saveRouteQueues() {
+    try {
+      localStorage.setItem(ROUTE_QUEUE_KEY, JSON.stringify(state.routeQueues));
+    } catch (err) {
+      console.warn('Impossibile salvare la coda del giro:', err);
+    }
+  }
+
+  function sortItemsByZone(items) {
+    return [...items].sort((a, b) => {
+      const zA = normalizeText(a.zona || 'zzz');
+      const zB = normalizeText(b.zona || 'zzz');
+      if (zA !== zB) return zA.localeCompare(zB, 'it');
+      return normalizeText(a.cognome).localeCompare(normalizeText(b.cognome), 'it');
+    });
+  }
+
+  function syncRouteQueue(routeKey) {
+    const routeItems = state.deliveries.filter((d) => classifyGiro(d.giro) === routeKey);
+    const byId = new Map(routeItems.map((d) => [d.id, d]));
+    const queue = state.routeQueues[routeKey];
+
+    const validOrder = queue.order.filter((id) => byId.has(id));
+    const orderSet = new Set(validOrder);
+    const newItems = sortItemsByZone(routeItems.filter((d) => !orderSet.has(d.id)));
+    queue.order = [...validOrder, ...newItems.map((d) => d.id)];
+    queue.done = queue.done.filter((id) => byId.has(id));
+
+    return { queue, byId };
+  }
+
+  function switchView(view) {
+    state.activeView = view === 'route' ? 'route' : 'manage';
+    for (const btn of els.viewNavButtons) {
+      btn.classList.toggle('is-active', btn.dataset.view === state.activeView);
+    }
+    if (els.manageView) els.manageView.hidden = state.activeView !== 'manage';
+    if (els.routeView) els.routeView.hidden = state.activeView !== 'route';
+    if (state.activeView === 'route') {
+      renderRouteQueue();
+    }
+  }
+
+  function moveQueueItem(itemId, direction) {
+    const routeKey = state.routeTab;
+    const { queue } = syncRouteQueue(routeKey);
+    const doneSet = new Set(queue.done);
+    const pendingIds = queue.order.filter((id) => !doneSet.has(id));
+    const idx = pendingIds.indexOf(itemId);
+    const targetIdx = idx + direction;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= pendingIds.length) return;
+
+    const swapped = [...pendingIds];
+    [swapped[idx], swapped[targetIdx]] = [swapped[targetIdx], swapped[idx]];
+    queue.order = [...swapped, ...queue.done];
+    saveRouteQueues();
+    renderRouteQueue();
+  }
+
+  function markQueueItemDone(itemId) {
+    const routeKey = state.routeTab;
+    const { queue, byId } = syncRouteQueue(routeKey);
+    if (!queue.done.includes(itemId)) {
+      queue.done.push(itemId);
+      saveRouteQueues();
+      renderRouteQueue();
+      const item = byId.get(itemId);
+      showToast(`${item ? item.cognome : 'Consegna'} segnata come consegnata.`);
+    }
+  }
+
+  function restoreQueueItem(itemId) {
+    const routeKey = state.routeTab;
+    const { queue, byId } = syncRouteQueue(routeKey);
+    queue.done = queue.done.filter((id) => id !== itemId);
+    saveRouteQueues();
+    renderRouteQueue();
+    const item = byId.get(itemId);
+    showToast(`${item ? item.cognome : 'Consegna'} rimessa in coda.`);
+  }
+
+  function sortQueueByZone() {
+    const routeKey = state.routeTab;
+    const routeItems = state.deliveries.filter((d) => classifyGiro(d.giro) === routeKey);
+    const sorted = sortItemsByZone(routeItems);
+    state.routeQueues[routeKey].order = sorted.map((d) => d.id);
+    saveRouteQueues();
+    renderRouteQueue();
+    showToast('Coda riordinata per zona.');
+  }
+
+  function resetQueue() {
+    const routeKey = state.routeTab;
+    state.routeQueues[routeKey].done = [];
+    saveRouteQueues();
+    renderRouteQueue();
+    showToast('Coda ripristinata.');
+  }
+
+  function renderRouteQueueCard(item, index, totalPending) {
+    const phoneHref = item.telefono ? `tel:${item.telefono.replace(/[^\d+]/g, '')}` : '';
+
+    return `
+      <article class="queue-card" data-id="${escapeHtml(item.id)}">
+        <div class="queue-card-top">
+          <div class="queue-card-heading">
+            <span class="queue-pos">#${index + 1}</span>
+            <h3 class="delivery-surname">${escapeHtml(item.cognome || 'Senza cognome')}</h3>
+            ${item.zona ? `<span class="zona-tag">${escapeHtml(item.zona)}</span>` : ''}
+          </div>
+          <div class="queue-card-actions">
+            <button type="button" class="queue-move-btn" data-queue-action="up" title="Sposta su" aria-label="Sposta su" ${index === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="queue-move-btn" data-queue-action="down" title="Sposta giù" aria-label="Sposta giù" ${index === totalPending - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="btn btn-primary btn-sm" data-queue-action="done">Consegnato</button>
+          </div>
+        </div>
+
+        <div class="delivery-details">
+          <div class="detail-item">
+            <span class="detail-label">Bambini</span>
+            <span class="detail-value">${item.bambini ? escapeHtml(item.bambini) : '<span class="detail-empty">—</span>'}</span>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Telefono</span>
+            <span class="detail-value">
+              ${
+                item.telefono
+                  ? `<a class="detail-link" href="${escapeHtml(phoneHref)}"><svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 3.5h3l1.3 3.3-1.8 1.3a11 11 0 0 0 4.9 4.9l1.3-1.8 3.3 1.3v3a1.5 1.5 0 0 1-1.6 1.5A13 13 0 0 1 3 5.1 1.5 1.5 0 0 1 4.5 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>${escapeHtml(item.telefono)}</a>`
+                  : '<span class="detail-empty">—</span>'
+              }
+            </span>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Via</span>
+            <span class="detail-value">${
+              item.via
+                ? `<span class="detail-with-icon"><svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 17s5-4.7 5-8.5a5 5 0 1 0-10 0C5 12.3 10 17 10 17Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="8.5" r="1.8" stroke="currentColor" stroke-width="1.5"/></svg>${escapeHtml(item.via)}</span>`
+                : '<span class="detail-empty">—</span>'
+            }</span>
+          </div>
+
+          <div class="detail-item full">
+            <span class="detail-label">Descrizione pacco</span>
+            <span class="detail-value">${
+              item.descrizionePacco ? escapeHtml(item.descrizionePacco) : '<span class="detail-empty">Nessuna descrizione</span>'
+            }</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderRouteQueue() {
+    if (!els.routeView) return;
+    const routeKey = state.routeTab;
+    const { queue, byId } = syncRouteQueue(routeKey);
+    const doneSet = new Set(queue.done);
+
+    const pendingItems = queue.order.filter((id) => !doneSet.has(id)).map((id) => byId.get(id)).filter(Boolean);
+    const doneItems = queue.done.map((id) => byId.get(id)).filter(Boolean);
+
+    for (const btn of els.routeTabButtons) {
+      const active = btn.dataset.routeTab === routeKey;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    }
+
+    if (els.queueRemainingCount) els.queueRemainingCount.textContent = String(pendingItems.length);
+    if (els.queueProgressText) {
+      els.queueProgressText.textContent = `${pendingItems.length} rimanenti · ${doneItems.length} consegnati`;
+    }
+
+    if (pendingItems.length === 0) {
+      els.queueList.innerHTML = '';
+      els.queueEmpty.hidden = false;
+      if (doneItems.length === 0) {
+        els.queueEmptyTitle.textContent = 'Nessuna consegna in questo giro';
+        els.queueEmptySubtitle.textContent = 'Aggiungi consegne dalla schermata Gestione consegne.';
+      } else {
+        els.queueEmptyTitle.textContent = 'Giro completato';
+        els.queueEmptySubtitle.textContent = 'Tutte le consegne di questo giro sono state completate (restano salvate nel database).';
+      }
+    } else {
+      els.queueEmpty.hidden = true;
+      els.queueList.innerHTML = pendingItems
+        .map((item, idx) => renderRouteQueueCard(item, idx, pendingItems.length))
+        .join('');
+    }
+
+    if (doneItems.length > 0) {
+      els.queueDoneSection.hidden = false;
+      els.queueDoneCount.textContent = String(doneItems.length);
+      els.queueDoneList.innerHTML = doneItems
+        .map(
+          (item) => `
+          <div class="queue-done-row" data-id="${escapeHtml(item.id)}">
+            <div class="queue-done-info">
+              <strong>${escapeHtml(item.cognome || 'Senza cognome')}</strong>
+              ${item.via ? `<span>${escapeHtml(item.via)}</span>` : ''}
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-queue-action="restore">Rimetti in coda</button>
+          </div>`
+        )
+        .join('');
+    } else {
+      els.queueDoneSection.hidden = true;
+      els.queueDoneList.innerHTML = '';
+    }
   }
 
   function render() {
@@ -1136,7 +1384,24 @@
     }
 
     els.emptyState.hidden = true;
-    els.deliveryList.innerHTML = items.map(renderDeliveryCard).join('');
+    if (state.sort === 'zona') {
+      const parts = [];
+      let currentZoneKey = null;
+
+      for (const item of items) {
+        const zoneKey = normalizeText(item.zona) || '___senza_zona';
+        if (zoneKey !== currentZoneKey) {
+          currentZoneKey = zoneKey;
+          const zoneLabel = item.zona ? item.zona.trim().toUpperCase() : 'SENZA ZONA';
+          parts.push(`<div class="zona-group-header">${escapeHtml(zoneLabel)}</div>`);
+        }
+        parts.push(renderDeliveryCard(item));
+      }
+
+      els.deliveryList.innerHTML = parts.join('');
+    } else {
+      els.deliveryList.innerHTML = items.map(renderDeliveryCard).join('');
+    }
   }
 
   /* ---------------- Event Listeners ---------------- */
@@ -1165,6 +1430,35 @@
     }
     if (els.geminiCampagnaBtn) {
       els.geminiCampagnaBtn.addEventListener('click', () => handleCopyGeminiPrompt('campagna'));
+    }
+
+    for (const btn of els.viewNavButtons) {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    }
+
+    for (const btn of els.routeTabButtons) {
+      btn.addEventListener('click', () => {
+        state.routeTab = btn.dataset.routeTab === 'campagna' ? 'campagna' : 'citta';
+        renderRouteQueue();
+      });
+    }
+
+    if (els.queueSortZonaBtn) els.queueSortZonaBtn.addEventListener('click', sortQueueByZone);
+    if (els.queueResetBtn) els.queueResetBtn.addEventListener('click', resetQueue);
+
+    if (els.routeView) {
+      els.routeView.addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-queue-action]');
+        if (!btn) return;
+        const container = btn.closest('[data-id]');
+        if (!container) return;
+        const id = container.dataset.id;
+        const action = btn.dataset.queueAction;
+        if (action === 'up') moveQueueItem(id, -1);
+        else if (action === 'down') moveQueueItem(id, 1);
+        else if (action === 'done') markQueueItemDone(id);
+        else if (action === 'restore') restoreQueueItem(id);
+      });
     }
 
     for (const btn of els.filterButtons) {
@@ -1215,6 +1509,7 @@
   /* ---------------- Init ---------------- */
 
   async function init() {
+    loadRouteQueues();
     bindEvents();
 
     if (supabaseClient) {

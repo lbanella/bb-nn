@@ -74,7 +74,12 @@
       </div>
     </header>
 
-    <main class="main-grid">
+    <nav class="view-nav" aria-label="Schermate">
+      <button type="button" class="view-nav-btn is-active" data-view="manage">Gestione consegne</button>
+      <button type="button" class="view-nav-btn" data-view="route">Giro in corso</button>
+    </nav>
+
+    <main class="main-grid" id="manage-view">
       <!-- Colonna sinistra: Form inserimento / modifica -->
       <section class="panel form-panel" aria-labelledby="form-title">
         <div class="panel-header">
@@ -264,6 +269,42 @@
         </section>
       </div>
     </main>
+
+    <!-- Schermata Giro in corso (coda riordinabile per Città / Campagna) -->
+    <section class="panel route-queue-panel" id="route-view" aria-label="Coda giro consegne" hidden>
+      <div class="list-toolbar">
+        <div class="list-title-wrap">
+          <h2>Giro in corso</h2>
+          <span class="count-chip" id="queue-remaining-count">0</span>
+        </div>
+
+        <div class="filter-group" role="tablist" aria-label="Seleziona giro">
+          <button type="button" class="filter-btn filter-citta is-active" data-route-tab="citta" role="tab" aria-selected="true">Città</button>
+          <button type="button" class="filter-btn filter-campagna" data-route-tab="campagna" role="tab" aria-selected="false">Campagna</button>
+        </div>
+      </div>
+
+      <div class="queue-toolbar">
+        <span class="queue-progress" id="queue-progress-text">0 rimanenti · 0 consegnati</span>
+        <div class="queue-toolbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="queue-sort-zona-btn">Riordina per zona</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="queue-reset-btn">Ripristina coda</button>
+        </div>
+      </div>
+
+      <div id="queue-list" class="queue-list" aria-live="polite"></div>
+
+      <div id="queue-empty" class="empty-state" hidden>
+        <div class="empty-star" aria-hidden="true">✓</div>
+        <h3 id="queue-empty-title">Coda vuota</h3>
+        <p id="queue-empty-subtitle">Tutte le consegne di questo giro sono state completate.</p>
+      </div>
+
+      <div id="queue-done-section" class="queue-done-section" hidden>
+        <h3 class="queue-done-title">Consegnati (<span id="queue-done-count">0</span>)</h3>
+        <div id="queue-done-list" class="queue-done-list"></div>
+      </div>
+    </section>
 
     <footer class="site-footer">
       <span>Babbo Natale 2k26</span>
