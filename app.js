@@ -66,6 +66,8 @@
     statCampagna: document.getElementById('stat-campagna'),
     exportCittaBtn: document.getElementById('export-citta-btn'),
     exportCampagnaBtn: document.getElementById('export-campagna-btn'),
+    geminiCittaBtn: document.getElementById('gemini-citta-btn'),
+    geminiCampagnaBtn: document.getElementById('gemini-campagna-btn'),
 
     filterButtons: Array.from(document.querySelectorAll('.filter-btn')),
     searchInput: document.getElementById('search-input'),
@@ -354,14 +356,18 @@
 
   function updateStorageUI() {
     const supportsFilePicker = typeof window.showOpenFilePicker === 'function';
-    els.linkJsonBtn.hidden =
-      !supportsFilePicker || state.storageMode === 'server' || state.storageMode === 'supabase';
+    if (els.linkJsonBtn) {
+      els.linkJsonBtn.hidden =
+        !supportsFilePicker || state.storageMode === 'server' || state.storageMode === 'supabase';
+    }
 
     if (state.storageMode === 'supabase') {
       els.storagePill.classList.add('is-connected');
       els.storageLabel.textContent = state.user ? `Cloud · ${state.user.email}` : 'Supabase Cloud';
-      els.jsonBarText.innerHTML =
-        'Dati salvati sul cloud <strong>Supabase</strong> (condivisi su tutti i dispositivi). Puoi anche importare o scaricare un backup <code>.json</code>.';
+      if (els.jsonBarText) {
+        els.jsonBarText.innerHTML =
+          'Dati salvati sul cloud <strong>Supabase</strong> (condivisi su tutti i dispositivi). Puoi anche importare o scaricare un backup <code>.json</code>.';
+      }
       return;
     }
 
@@ -782,6 +788,89 @@
     showToast(`Esportato ${filename}.`);
   }
 
+  /* ---------------- Prompt percorso per Gemini ---------------- */
+
+  function buildGeminiRoutePrompt(routeKey) {
+    const isCampagna = routeKey === 'campagna';
+    const routeTitle = isCampagna ? 'Giro Campagna' : 'Giro Città';
+
+    const items = state.deliveries
+      .filter((item) => classifyGiro(item.giro) === routeKey)
+      .sort((a, b) => {
+        const zA = normalizeText(a.zona || 'zzz');
+        const zB = normalizeText(b.zona || 'zzz');
+        if (zA !== zB) return zA.localeCompare(zB, 'it');
+        const cA = normalizeText(a.cognome);
+        const cB = normalizeText(b.cognome);
+        if (cA !== cB) return cA.localeCompare(cB, 'it');
+        return normalizeText(a.via).localeCompare(normalizeText(b.via), 'it');
+      });
+
+    if (items.length === 0) return null;
+
+    const groups = new Map();
+    for (const item of items) {
+      const zoneKey = normalizeText(item.zona) || '___senza_zona';
+      const zoneLabel = item.zona ? item.zona.trim() : 'Senza zona';
+      if (!groups.has(zoneKey)) {
+        groups.set(zoneKey, { label: zoneLabel, entries: [] });
+      }
+      groups.get(zoneKey).entries.push(item);
+    }
+
+    const lines = [
+      `Crea il percorso stradale più veloce e logico a Pila, Perugia (PG) per il ${routeTitle} di Babbo Natale, riducendo al minimo gli spostamenti a vuoto e i ritorni indietro.`,
+      'Restituisci l’elenco numerato delle fermate nell’ordine ottimale (mantenendo raggruppate le zone vicine) e, se utile, suggerisci anche un breve ordine tra le zone.',
+      '',
+      'Fermate da visitare:',
+    ];
+
+    for (const { label, entries } of groups.values()) {
+      lines.push(`\nZona: ${label}`);
+      for (const entry of entries) {
+        const details = [entry.via, entry.cognome ? `(${entry.cognome})` : ''].filter(Boolean).join(' ');
+        lines.push(`- ${details}`);
+      }
+    }
+
+    return lines.join('\n');
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+
+  async function handleCopyGeminiPrompt(routeKey) {
+    const isCampagna = routeKey === 'campagna';
+    const title = isCampagna ? 'Giro Campagna' : 'Giro Città';
+    const prompt = buildGeminiRoutePrompt(routeKey);
+
+    if (!prompt) {
+      showToast(`Nessuna consegna presente per il ${title.toLowerCase()}.`, 'error');
+      return;
+    }
+
+    try {
+      await copyToClipboard(prompt);
+      showToast(`Prompt ${title} copiato! Incollalo su Gemini.`);
+      window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      console.error(err);
+      showToast('Impossibile copiare il prompt negli appunti.', 'error');
+    }
+  }
+
   /* ---------------- CRUD Consegne ---------------- */
 
   function readFormValues() {
@@ -1082,13 +1171,21 @@
       render();
     });
 
-    els.linkJsonBtn.addEventListener('click', handleLinkJsonFile);
-    els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
-    els.importJsonInput.addEventListener('change', handleImportJson);
-    els.downloadJsonBtn.addEventListener('click', handleDownloadJson);
+    if (els.linkJsonBtn) els.linkJsonBtn.addEventListener('click', handleLinkJsonFile);
+    if (els.importJsonBtn && els.importJsonInput) {
+      els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
+      els.importJsonInput.addEventListener('change', handleImportJson);
+    }
+    if (els.downloadJsonBtn) els.downloadJsonBtn.addEventListener('click', handleDownloadJson);
 
     els.exportCittaBtn.addEventListener('click', () => handleExportExcel('citta'));
     els.exportCampagnaBtn.addEventListener('click', () => handleExportExcel('campagna'));
+    if (els.geminiCittaBtn) {
+      els.geminiCittaBtn.addEventListener('click', () => handleCopyGeminiPrompt('citta'));
+    }
+    if (els.geminiCampagnaBtn) {
+      els.geminiCampagnaBtn.addEventListener('click', () => handleCopyGeminiPrompt('campagna'));
+    }
 
     for (const btn of els.filterButtons) {
       btn.addEventListener('click', () => {

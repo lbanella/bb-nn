@@ -191,9 +191,14 @@
                 <span class="route-label">Giro Città</span>
                 <span class="route-count" id="stat-citta">0</span>
               </div>
-              <button type="button" class="btn btn-gold btn-sm" id="export-citta-btn">
-                Esporta Excel
-              </button>
+              <div class="route-actions">
+                <button type="button" class="btn btn-gold btn-sm" id="export-citta-btn">
+                  Esporta Excel
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="gemini-citta-btn">
+                  Percorso Gemini
+                </button>
+              </div>
             </div>
 
             <div class="route-box route-campagna">
@@ -201,27 +206,15 @@
                 <span class="route-label">Giro Campagna</span>
                 <span class="route-count" id="stat-campagna">0</span>
               </div>
-              <button type="button" class="btn btn-pine btn-sm" id="export-campagna-btn">
-                Esporta Excel
-              </button>
+              <div class="route-actions">
+                <button type="button" class="btn btn-pine btn-sm" id="export-campagna-btn">
+                  Esporta Excel
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="gemini-campagna-btn">
+                  Percorso Gemini
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
-
-        <!-- Barra archivio JSON -->
-        <section class="json-bar" aria-label="Gestione file JSON">
-          <div class="json-bar-info">
-            <svg class="icon-sm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M6 3.5H11.5L15 7V15.5C15 16.3284 14.3284 17 13.5 17H6C5.17157 17 4.5 16.3284 4.5 15.5V5C4.5 4.17157 5.17157 3.5 6 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M11 3.5V7.5H15" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-            </svg>
-            <span id="json-bar-text">Archivio salvato nel browser. Puoi collegare o scaricare un file <code>.json</code>.</span>
-          </div>
-          <div class="json-bar-actions">
-            <button type="button" class="btn-link" id="link-json-btn">Collega JSON</button>
-            <button type="button" class="btn-link" id="import-json-btn">Importa JSON</button>
-            <button type="button" class="btn-link" id="download-json-btn">Scarica JSON</button>
-            <input type="file" id="import-json-input" accept=".json,application/json" hidden>
           </div>
         </section>
 

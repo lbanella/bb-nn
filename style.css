@@ -527,6 +527,16 @@ textarea {
   line-height: 1;
 }
 
+.route-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.route-actions .btn-ghost {
+  background: rgba(255, 255, 255, 0.72);
+}
+
 .route-citta {
   background: var(--gold-soft);
   border-color: var(--gold-border);
