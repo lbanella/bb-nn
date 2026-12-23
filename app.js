@@ -620,7 +620,8 @@
 
   function buildXlsxBlob(sheetName, headers, groupedRows, accentHex) {
     const safeSheetName = escapeXml(String(sheetName).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
-    const colWidths = [18, 26, 22, 18, 36];
+    // Cambia in:
+const colWidths = [18, 26, 22, 18, 15, 36];
 
     const colsXml = colWidths
       .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
