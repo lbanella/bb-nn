@@ -620,21 +620,26 @@
 
   function buildXlsxBlob(sheetName, headers, groupedRows, accentHex) {
     const safeSheetName = escapeXml(String(sheetName).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
-    const colWidths = [14, 16, 18, 26, 22, 18, 36];
+    const colWidths = [18, 26, 22, 18, 36];
 
     const colsXml = colWidths
       .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
       .join('');
 
-    const allRows = [{ type: 'header', values: headers }, ...groupedRows];
+        const allRows = [{ type: 'header', values: headers }, ...groupedRows];
     const lastCol = columnLetter(headers.length - 1);
     const lastRow = allRows.length;
+    const mergeRefs = []; // Raccoglie gli intervalli di celle da unire
 
     const sheetDataXml = allRows
       .map((row, rIdx) => {
         const rowNum = rIdx + 1;
         if (row.type === 'spacer') {
           return `<row r="${rowNum}" ht="8" customHeight="1"></row>`;
+        }
+        if (row.type === 'group') {
+          // Segna la riga della zona come unita da A a E (o fino all'ultima colonna)
+          mergeRefs.push(`A${rowNum}:${lastCol}${rowNum}`);
         }
         const styleId = row.type === 'header' ? '1' : row.type === 'group' ? '3' : '2';
         const heightAttr = row.type === 'header' ? ' ht="22" customHeight="1"' : row.type === 'group' ? ' ht="20" customHeight="1"' : '';
@@ -647,6 +652,11 @@
         return `<row r="${rowNum}"${heightAttr}>${cellsXml}</row>`;
       })
       .join('');
+
+    const mergeCellsXml = mergeRefs.length
+      ? `<mergeCells count="${mergeRefs.length}">${mergeRefs.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
+      : '';
+
 
     const contentTypesXml =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -714,11 +724,12 @@
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
       '</styleSheet>';
 
-    const worksheetXml =
+        const worksheetXml =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       `<cols>${colsXml}</cols>` +
       `<sheetData>${sheetDataXml}</sheetData>` +
+      mergeCellsXml +
       `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
       '</worksheet>';
 
@@ -777,33 +788,28 @@
       groups.get(zoneKey).entries.push(item);
     }
 
-    const headers = ['Giro', 'Zona', 'Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Descrizione pacco'];
-    const groupedRows = [];
-    let isFirstGroup = true;
+    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Descrizione pacco'];
+const groupedRows = [];
+let isFirstGroup = true;
 
-    for (const { label, entries } of groups.values()) {
-      if (!isFirstGroup) {
-        groupedRows.push({ type: 'spacer' });
-      }
-      isFirstGroup = false;
+for (const { label, entries } of groups.values()) {
+  
 
-      groupedRows.push({
-        type: 'group',
-        values: [`ZONA: ${label} (${entries.length})`, '', '', '', '', '', ''],
-      });
+  groupedRows.push({
+    type: 'group',
+    values: [`ZONA: ${label} (${entries.length})`, '', '', '', ''],
+  });
 
-      for (const entry of entries) {
-        groupedRows.push({
-          type: 'data',
-          values: [
-            entry.giro,
-            entry.zona,
-            entry.cognome,
-            entry.via,
-            entry.bambini,
-            entry.telefono,
-            entry.descrizionePacco,
-          ],
+  for (const entry of entries) {
+    groupedRows.push({
+      type: 'data',
+      values: [
+        entry.cognome,
+        entry.via,
+        entry.bambini,
+        entry.telefono,
+        entry.descrizionePacco,
+      ],
         });
       }
     }
