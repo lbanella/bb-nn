@@ -788,29 +788,35 @@
       groups.get(zoneKey).entries.push(item);
     }
 
-    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Descrizione pacco'];
+    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Numero pacco','Descrizione pacco'];
 const groupedRows = [];
 let isFirstGroup = true;
+let numeroPacco = 1; // Usalo se vuoi la numerazione automatica
 
 for (const { label, entries } of groups.values()) {
-  
+  if (!isFirstGroup) {
+    groupedRows.push({ type: 'spacer' });
+  }
+  isFirstGroup = false;
 
   groupedRows.push({
     type: 'group',
-    values: [`ZONA: ${label} (${entries.length})`, '', '', '', ''],
+    values: [`ZONA: ${label} (${entries.length})`, '', '', '', '', ''], // 6 celle totali
   });
 
   for (const entry of entries) {
     groupedRows.push({
       type: 'data',
       values: [
+        
         entry.cognome,
         entry.via,
         entry.bambini,
         entry.telefono,
+        '', // <-- Lascia '' per una colonna vuota, oppure scrivi String(numeroPacco++) per 1, 2, 3...
         entry.descrizionePacco,
       ],
-        });
+    });
       }
     }
 
