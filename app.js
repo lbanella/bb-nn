@@ -796,41 +796,20 @@
 
     const items = state.deliveries
       .filter((item) => classifyGiro(item.giro) === routeKey)
-      .sort((a, b) => {
-        const zA = normalizeText(a.zona || 'zzz');
-        const zB = normalizeText(b.zona || 'zzz');
-        if (zA !== zB) return zA.localeCompare(zB, 'it');
-        const cA = normalizeText(a.cognome);
-        const cB = normalizeText(b.cognome);
-        if (cA !== cB) return cA.localeCompare(cB, 'it');
-        return normalizeText(a.via).localeCompare(normalizeText(b.via), 'it');
-      });
+      .sort((a, b) => normalizeText(a.via).localeCompare(normalizeText(b.via), 'it'));
 
     if (items.length === 0) return null;
 
-    const groups = new Map();
-    for (const item of items) {
-      const zoneKey = normalizeText(item.zona) || '___senza_zona';
-      const zoneLabel = item.zona ? item.zona.trim() : 'Senza zona';
-      if (!groups.has(zoneKey)) {
-        groups.set(zoneKey, { label: zoneLabel, entries: [] });
-      }
-      groups.get(zoneKey).entries.push(item);
-    }
-
     const lines = [
       `Crea il percorso stradale più veloce e logico a Pila, Perugia (PG) per il ${routeTitle} di Babbo Natale, riducendo al minimo gli spostamenti a vuoto e i ritorni indietro.`,
-      'Restituisci l’elenco numerato delle fermate nell’ordine ottimale (mantenendo raggruppate le zone vicine) e, se utile, suggerisci anche un breve ordine tra le zone.',
+      'Restituisci l’elenco numerato delle fermate nell’ordine ottimale.',
       '',
       'Fermate da visitare:',
     ];
 
-    for (const { label, entries } of groups.values()) {
-      lines.push(`\nZona: ${label}`);
-      for (const entry of entries) {
-        const details = [entry.via, entry.cognome ? `(${entry.cognome})` : ''].filter(Boolean).join(' ');
-        lines.push(`- ${details}`);
-      }
+    for (const entry of items) {
+      const details = [entry.via, entry.cognome ? `(${entry.cognome})` : ''].filter(Boolean).join(' ');
+      lines.push(`- ${details}`);
     }
 
     return lines.join('\n');
