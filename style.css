@@ -330,6 +330,7 @@ label {
 input[type="text"],
 input[type="tel"],
 input[type="search"],
+input[type="number"],
 textarea,
 select {
   width: 100%;
@@ -960,6 +961,34 @@ textarea {
   flex-shrink: 0;
 }
 
+.queue-position-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.queue-position-identity {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.84rem;
+}
+
+.queue-position-editor label {
+  font-size: 0.78rem;
+}
+
+.queue-position-input {
+  width: 6rem;
+}
+
 .queue-move-btn {
   appearance: none;
   border: 1px solid var(--border);
@@ -1295,6 +1324,7 @@ textarea {
   input[type="text"],
   input[type="tel"],
   input[type="search"],
+  input[type="number"],
   textarea,
   select {
     min-height: 44px;
@@ -1342,8 +1372,29 @@ textarea {
     grid-template-columns: 1fr 1fr;
   }
 
+  #queue-edit-toggle-btn {
+    grid-column: 1 / -1;
+  }
+
   .queue-toolbar-actions .btn {
     padding-inline: 0.5rem;
+  }
+
+  .queue-position-editor {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .queue-position-identity {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .queue-position-editor label {
+    grid-column: 1 / -1;
+  }
+
+  .queue-position-input {
+    width: 100%;
   }
 
   .queue-card-actions {

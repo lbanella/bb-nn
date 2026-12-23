@@ -26,6 +26,7 @@
     user: null,
     activeView: 'manage', // 'manage' | 'route'
     routeTab: 'citta', // 'citta' | 'campagna'
+    queueEditMode: false,
     routeQueues: {
       citta: { order: [], done: [] },
       campagna: { order: [], done: [] },
@@ -98,6 +99,7 @@
     routeTabButtons: Array.from(document.querySelectorAll('[data-route-tab]')),
     queueRemainingCount: document.getElementById('queue-remaining-count'),
     queueProgressText: document.getElementById('queue-progress-text'),
+    queueEditToggleBtn: document.getElementById('queue-edit-toggle-btn'),
     queueSortZonaBtn: document.getElementById('queue-sort-zona-btn'),
     queueResetBtn: document.getElementById('queue-reset-btn'),
     queueList: document.getElementById('queue-list'),
@@ -1194,6 +1196,32 @@
     renderRouteQueue();
   }
 
+  function moveQueueItemToPosition(itemId, targetPosition) {
+    const routeKey = state.routeTab;
+    const { queue } = syncRouteQueue(routeKey);
+    const doneSet = new Set(queue.done);
+    const pendingIds = queue.order.filter((id) => !doneSet.has(id));
+    const currentIndex = pendingIds.indexOf(itemId);
+
+    if (!Number.isInteger(targetPosition) || targetPosition < 1 || targetPosition > pendingIds.length) {
+      showToast(`Inserisci una posizione da 1 a ${pendingIds.length}.`, 'error');
+      return;
+    }
+    if (currentIndex === -1 || currentIndex === targetPosition - 1) return;
+
+    pendingIds.splice(currentIndex, 1);
+    pendingIds.splice(targetPosition - 1, 0, itemId);
+    queue.order = [...pendingIds, ...queue.done];
+    saveRouteQueues();
+    renderRouteQueue();
+    showToast(`Consegna spostata alla posizione ${targetPosition}.`);
+  }
+
+  function toggleQueueEditMode() {
+    state.queueEditMode = !state.queueEditMode;
+    renderRouteQueue();
+  }
+
   function markQueueItemDone(itemId) {
     const routeKey = state.routeTab;
     const { queue, byId } = syncRouteQueue(routeKey);
@@ -1246,11 +1274,35 @@
             ${item.zona ? `<span class="zona-tag">${escapeHtml(item.zona)}</span>` : ''}
           </div>
           <div class="queue-card-actions">
-            <button type="button" class="queue-move-btn" data-queue-action="up" title="Sposta su" aria-label="Sposta su" ${index === 0 ? 'disabled' : ''}>↑</button>
-            <button type="button" class="queue-move-btn" data-queue-action="down" title="Sposta giù" aria-label="Sposta giù" ${index === totalPending - 1 ? 'disabled' : ''}>↓</button>
+            ${state.queueEditMode ? '' : `
+              <button type="button" class="queue-move-btn" data-queue-action="up" title="Sposta su" aria-label="Sposta su" ${index === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="queue-move-btn" data-queue-action="down" title="Sposta giù" aria-label="Sposta giù" ${index === totalPending - 1 ? 'disabled' : ''}>↓</button>
+            `}
             <button type="button" class="btn btn-primary btn-sm" data-queue-action="done">Consegnato</button>
           </div>
         </div>
+
+        ${state.queueEditMode ? `
+          <div class="queue-position-editor">
+            <p class="queue-position-identity">
+              <strong>Nome:</strong> ${escapeHtml(item.cognome || 'Senza nome')}
+              <span><strong>Via:</strong> ${escapeHtml(item.via || 'Non specificata')}</span>
+            </p>
+            <label for="queue-position-${escapeHtml(item.id)}">Nuova posizione (1-${totalPending})</label>
+            <input
+              class="queue-position-input"
+              id="queue-position-${escapeHtml(item.id)}"
+              type="number"
+              min="1"
+              max="${totalPending}"
+              step="1"
+              value="${index + 1}"
+              inputmode="numeric"
+              aria-label="Nuova posizione per ${escapeHtml(item.cognome || 'Senza nome')}, ${escapeHtml(item.via || 'via non specificata')}"
+            >
+            <button type="button" class="btn btn-ghost btn-sm" data-queue-action="move-to-position">Sposta qui</button>
+          </div>
+        ` : ''}
 
         <div class="delivery-details">
           <div class="detail-item">
@@ -1307,6 +1359,10 @@
     if (els.queueRemainingCount) els.queueRemainingCount.textContent = String(pendingItems.length);
     if (els.queueProgressText) {
       els.queueProgressText.textContent = `${pendingItems.length} rimanenti · ${doneItems.length} consegnati`;
+    }
+    if (els.queueEditToggleBtn) {
+      els.queueEditToggleBtn.textContent = state.queueEditMode ? 'Fine modifica' : 'Modifica coda';
+      els.queueEditToggleBtn.setAttribute('aria-pressed', String(state.queueEditMode));
     }
 
     if (pendingItems.length === 0) {
@@ -1443,6 +1499,7 @@
       });
     }
 
+    if (els.queueEditToggleBtn) els.queueEditToggleBtn.addEventListener('click', toggleQueueEditMode);
     if (els.queueSortZonaBtn) els.queueSortZonaBtn.addEventListener('click', sortQueueByZone);
     if (els.queueResetBtn) els.queueResetBtn.addEventListener('click', resetQueue);
 
@@ -1456,7 +1513,10 @@
         const action = btn.dataset.queueAction;
         if (action === 'up') moveQueueItem(id, -1);
         else if (action === 'down') moveQueueItem(id, 1);
-        else if (action === 'done') markQueueItemDone(id);
+        else if (action === 'move-to-position') {
+          const positionInput = container.querySelector('.queue-position-input');
+          moveQueueItemToPosition(id, Number(positionInput.value));
+        } else if (action === 'done') markQueueItemDone(id);
         else if (action === 'restore') restoreQueueItem(id);
       });
     }
