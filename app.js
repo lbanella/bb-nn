@@ -334,7 +334,8 @@
       showToast('Accesso effettuato.');
     } catch (err) {
       console.error(err);
-      els.loginError.textContent = 'Email o password non validi.';
+      els.loginError.textContent =
+        err && err.message ? err.message : 'Email o password non validi.';
       els.loginError.hidden = false;
     } finally {
       els.loginSubmitBtn.disabled = false;
