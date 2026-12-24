@@ -620,25 +620,23 @@
 
   function buildXlsxBlob(sheetName, headers, groupedRows, accentHex) {
     const safeSheetName = escapeXml(String(sheetName).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
-    const colWidths = [18, 26, 22, 18, 36];
+    const colWidths = [11.86, 26, 22, 12.57, 15, 36];
 
     const colsXml = colWidths
       .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`)
       .join('');
 
-        const allRows = [{ type: 'header', values: headers }, ...groupedRows];
+    const allRows = [{ type: 'header', values: headers }, ...groupedRows];
     const lastCol = columnLetter(headers.length - 1);
-    const lastRow = allRows.length;
-    const mergeRefs = []; // Raccoglie gli intervalli di celle da unire
+    const mergeRefs = [];
 
     const sheetDataXml = allRows
       .map((row, rIdx) => {
         const rowNum = rIdx + 1;
         if (row.type === 'spacer') {
-          return `<row r="${rowNum}" ht="8" customHeight="1"></row>`;
+          return `<row r="${rowNum}"></row>`; // Altezza normale di Excel
         }
         if (row.type === 'group') {
-          // Segna la riga della zona come unita da A a E (o fino all'ultima colonna)
           mergeRefs.push(`A${rowNum}:${lastCol}${rowNum}`);
         }
         const styleId = row.type === 'header' ? '1' : row.type === 'group' ? '3' : '2';
@@ -724,14 +722,18 @@
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
       '</styleSheet>';
 
-        const worksheetXml =
+                const worksheetXml =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
       `<cols>${colsXml}</cols>` +
       `<sheetData>${sheetDataXml}</sheetData>` +
       mergeCellsXml +
-      `<autoFilter ref="A1:${lastCol}${lastRow}"/>` +
+      '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>' +
+      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
       '</worksheet>';
+
+
 
     return createZipBlob([
       { name: '[Content_Types].xml', content: contentTypesXml },
@@ -788,7 +790,7 @@
       groups.get(zoneKey).entries.push(item);
     }
 
-    const headers = ['Cognome', 'Via', 'Nome dei bambini', 'Numero di telefono', 'Descrizione pacco'];
+     const headers = ['Cognome', 'Via', 'Nome dei bambini', 'N-Telefono', 'Numero pacco', 'Descrizione pacco'];
 const groupedRows = [];
 let isFirstGroup = true;
 
@@ -808,6 +810,7 @@ for (const { label, entries } of groups.values()) {
         entry.via,
         entry.bambini,
         entry.telefono,
+        '',
         entry.descrizionePacco,
       ],
         });
